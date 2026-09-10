@@ -873,4 +873,8 @@ Definition main : itree sdlE c_int :=
 Crane Extract Inlined Constant c_int => "int".
 Crane Extract Inlined Constant c_zero => "0".
 
+(** Turn the recursive game logic into iterative C++ with explicit stacks,
+    so board traversals cannot overflow the C++ stack. *)
+Set Crane Loopify.
+
 Crane Extraction "rocqsweeper" Rocqsweeper main.
