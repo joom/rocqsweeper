@@ -893,5 +893,8 @@ Import Crane.Cpp.
 (** Turn the recursive game logic into iterative C++ with explicit stacks,
     so board traversals cannot overflow the C++ stack. *)
 Set Crane Loopify.
+(** Store a list as one pointer to a shared block, which makes the board cheaper
+    to walk and copy. *)
+Set Crane SharedVariant.
 
 Crane Extraction "rocqsweeper" Rocqsweeper main.
