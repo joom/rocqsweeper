@@ -233,6 +233,19 @@
             <li>Revealing a mine loses; revealing all safe cells wins.</li>
           </ul>
 
+          <h2>What is proved</h2>
+          <p>
+            <a href="https://github.com/joom/rocqsweeper/blob/ec616fd6844d297ddfeaa576efeb45c0f09426bf/theories/GameProofs.v#L904" target="_blank" rel="noopener">Your first reveal is never a mine</a>.
+            After that the mines stay where they are:
+            <a href="https://github.com/joom/rocqsweeper/blob/ec616fd6844d297ddfeaa576efeb45c0f09426bf/theories/GameProofs.v#L1509" target="_blank" rel="noopener">no reveal</a>
+            or <a href="https://github.com/joom/rocqsweeper/blob/ec616fd6844d297ddfeaa576efeb45c0f09426bf/theories/GameProofs.v#L497" target="_blank" rel="noopener">flag</a> ever moves one.
+            The game says you won
+            <a href="https://github.com/joom/rocqsweeper/blob/ec616fd6844d297ddfeaa576efeb45c0f09426bf/theories/GameProofs.v#L1547" target="_blank" rel="noopener">only when every safe cell is open</a>,
+            and says you lost
+            <a href="https://github.com/joom/rocqsweeper/blob/ec616fd6844d297ddfeaa576efeb45c0f09426bf/theories/GameProofs.v#L1567" target="_blank" rel="noopener">only when a mine has been revealed</a>.
+            All of this is proved in Rocq about the rules the game runs on.
+          </p>
+
           <h2>Controls</h2>
           <ul>
             <li>Move the mouse or use <kbd>WASD</kbd> / arrow keys to position the cursor.</li>
