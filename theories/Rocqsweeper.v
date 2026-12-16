@@ -8,9 +8,10 @@ From Corelib Require Import PrimString.
 From Stdlib Require Import Lists.List.
 Import ListNotations.
 From Stdlib Require Import Bool.
-From Stdlib Require Import Strings.String Strings.Ascii.
+From Stdlib Require Import ZArith Numbers.Cyclic.Int63.Uint63.
 From Crane Require Import Mapping.NatInt Mapping.NInt.
 From Crane Require Import Mapping.Std Monads.ITree.
+From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Crane Require Extraction.
 From CraneSDL2 Require Import SDL.
 
@@ -573,9 +574,21 @@ Fixpoint draw_glyph_rows (ren : sdl_renderer) (sx sy g row count scale : nat)
 Definition draw_one_glyph (ren : sdl_renderer) (sx sy g scale : nat) : itree sdlE unit :=
   draw_glyph_rows ren sx sy g 0 7 scale.
 
+(** A character's code. Crane holds a character as a 64-bit integer that is
+    never negative, so in C++ this is only a change of type. *)
+Definition char_code (c : PrimString.char63) : nat :=
+  Z.to_nat (Uint63.to_Z c).
+
+#[export] Instance char_code_mapping : OperationMapping (Ref char_code) :=
+  {| operation_headers := ["cstdint"];
+     operation_cpp := Expr "static_cast<uint64_t>(%arg(c))";
+     operation_contract :=
+       PureOperation [{| argument_name := "c"; argument_use := Read |}]
+         ReturnValue [] |}.
+
 (** Map an ASCII character to the corresponding bitmap glyph id. *)
-Definition ascii_to_glyph (a : ascii) : nat :=
-  let n := nat_of_ascii a in
+Definition char_to_glyph (c : PrimString.char63) : nat :=
+  let n := char_code c in
   if Nat.leb 48 n && Nat.leb n 57 then n - 48
   else if Nat.eqb n 32 then 10
   else if Nat.leb 65 n && Nat.leb n 90 then 11 + (n - 65)
@@ -584,22 +597,21 @@ Definition ascii_to_glyph (a : ascii) : nat :=
   else if Nat.leb 97 n && Nat.leb n 122 then 39 + (n - 97)
   else 10.
 
-(** Convert a Rocq string into glyph ids for the bitmap font. *)
-Fixpoint string_to_glyphs (s : String.string) : list nat :=
-  match s with
-  | EmptyString => []
-  | String a rest => ascii_to_glyph a :: string_to_glyphs rest
+(** Draw [count] characters of a string, starting at index [i]. *)
+Fixpoint draw_chars (ren : sdl_renderer) (sx sy scale : nat)
+    (msg : PrimString.string) (i : PrimInt63.int) (count : nat)
+  : itree sdlE unit :=
+  match count with
+  | 0 => Ret tt
+  | S count' =>
+    draw_one_glyph ren sx sy (char_to_glyph (PrimString.get msg i)) scale ;;
+    draw_chars ren (sx + 6 * scale) sy scale msg (PrimInt63.add i 1%uint63) count'
   end.
 
-(** Draw a list of glyph ids in a row. *)
-Fixpoint draw_glyphs (ren : sdl_renderer) (sx sy scale : nat) (glyphs : list nat)
-  : itree sdlE unit :=
-  match glyphs with
-  | [] => Ret tt
-  | g :: rest =>
-    draw_one_glyph ren sx sy g scale ;;
-    draw_glyphs ren (sx + 6 * scale) sy scale rest
-  end.
+(** Draw a string using the bitmap font. *)
+Definition draw_text (ren : sdl_renderer) (sx sy scale : nat)
+    (msg : PrimString.string) : itree sdlE unit :=
+  draw_chars ren sx sy scale msg 0%uint63 (char_code (PrimString.length msg)).
 
 (** Draw the decimal digits of a natural number recursively. *)
 Fixpoint draw_number_digits (ren : sdl_renderer) (sx sy scale : nat)
@@ -713,35 +725,32 @@ Fixpoint draw_rows (ren : sdl_renderer) (row : nat) (rows : list (list tile))
     draw_rows ren (S row) rest cur show_mines
   end.
 
-(** The fixed messages are constants holding glyph ids rather than strings, so
-    that each is converted once at start-up and not on every frame. *)
-
 (** Status label for the mine counter. *)
-Definition msg_mines : list nat := string_to_glyphs "MINES"%string.
+Definition msg_mines : PrimString.string := "MINES".
 (** Status label for the remaining-safe-cells counter. *)
-Definition msg_left : list nat := string_to_glyphs "LEFT"%string.
+Definition msg_left : PrimString.string := "LEFT".
 (** Status banner shown after a win. *)
-Definition msg_won : list nat := string_to_glyphs "YOU WON"%string.
+Definition msg_won : PrimString.string := "YOU WON".
 (** Status banner shown after a loss. *)
-Definition msg_lost : list nat := string_to_glyphs "LOST"%string.
+Definition msg_lost : PrimString.string := "LOST".
 (** Help text explaining the reveal controls. *)
-Definition msg_reveal_hint : list nat := string_to_glyphs "Reveal: Space or left click"%string.
+Definition msg_reveal_hint : PrimString.string := "Reveal: Space or left click".
 (** Help text explaining the flag controls. *)
-Definition msg_flag_hint : list nat := string_to_glyphs "Flag: F or right click"%string.
+Definition msg_flag_hint : PrimString.string := "Flag: F or right click".
 (** Help text explaining restart and exit controls. *)
-Definition msg_restart_exit_hint : list nat := string_to_glyphs "Restart: R   Exit: Esc"%string.
+Definition msg_restart_exit_hint : PrimString.string := "Restart: R   Exit: Esc".
 
 (** Draw a text label followed by a numeric value. *)
-Definition draw_label_number (ren : sdl_renderer) (label : list nat) (n x y : nat)
+Definition draw_label_number (ren : sdl_renderer) (label : PrimString.string) (n x y : nat)
   : itree sdlE unit :=
   sdl_set_draw_color ren 20 35 50 ;;
-  draw_glyphs ren x y 2 label ;;
+  draw_text ren x y 2 label ;;
   draw_number ren n (x + 78) y 2.
 
 (** Draw one line of status text. *)
-Definition draw_status_text (ren : sdl_renderer) (msg : list nat) (x y : nat) : itree sdlE unit :=
+Definition draw_status_text (ren : sdl_renderer) (msg : PrimString.string) (x y : nat) : itree sdlE unit :=
   sdl_set_draw_color ren 20 35 50 ;;
-  draw_glyphs ren x y 2 msg.
+  draw_text ren x y 2 msg.
 
 (** Draw the counters, outcome banner, and controls help. *)
 Definition draw_status_bar (ren : sdl_renderer) (gs : game_state) : itree sdlE unit :=
@@ -750,9 +759,9 @@ Definition draw_status_bar (ren : sdl_renderer) (gs : game_state) : itree sdlE u
   sdl_fill_rect ren 0 top win_width status_height ;;
   draw_label_number ren msg_mines (mines_left_display gs) 12 (top + 12) ;;
   sdl_set_draw_color ren 20 35 50 ;;
-  draw_glyphs ren 12 (top + 40) 2 msg_reveal_hint ;;
-  draw_glyphs ren 12 (top + 60) 2 msg_flag_hint ;;
-  draw_glyphs ren 12 (top + 80) 2 msg_restart_exit_hint ;;
+  draw_text ren 12 (top + 40) 2 msg_reveal_hint ;;
+  draw_text ren 12 (top + 60) 2 msg_flag_hint ;;
+  draw_text ren 12 (top + 80) 2 msg_restart_exit_hint ;;
   match game_phase gs with
   | Playing => Ret tt
   | Won => draw_status_text ren msg_won 270 (top + 12)
