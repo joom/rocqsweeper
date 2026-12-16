@@ -615,11 +615,6 @@ Fixpoint draw_number_digits (ren : sdl_renderer) (sx sy scale : nat)
 Definition draw_number (ren : sdl_renderer) (n sx sy scale : nat) : itree sdlE unit :=
   draw_number_digits ren sx sy scale (nat_digit_list n).
 
-(** Draw a Rocq string using the bitmap font. *)
-Definition draw_text (ren : sdl_renderer) (sx sy scale : nat) (msg : String.string)
-  : itree sdlE unit :=
-  draw_glyphs ren sx sy scale (string_to_glyphs msg).
-
 (** Draw the colored numeral for a revealed numbered cell. *)
 Definition draw_cell_number (ren : sdl_renderer) (n x y : nat) : itree sdlE unit :=
   let '(r, g, b) :=
@@ -718,32 +713,35 @@ Fixpoint draw_rows (ren : sdl_renderer) (row : nat) (rows : list (list tile))
     draw_rows ren (S row) rest cur show_mines
   end.
 
+(** The fixed messages are constants holding glyph ids rather than strings, so
+    that each is converted once at start-up and not on every frame. *)
+
 (** Status label for the mine counter. *)
-Definition msg_mines : String.string := "MINES"%string.
+Definition msg_mines : list nat := string_to_glyphs "MINES"%string.
 (** Status label for the remaining-safe-cells counter. *)
-Definition msg_left : String.string := "LEFT"%string.
+Definition msg_left : list nat := string_to_glyphs "LEFT"%string.
 (** Status banner shown after a win. *)
-Definition msg_won : String.string := "YOU WON"%string.
+Definition msg_won : list nat := string_to_glyphs "YOU WON"%string.
 (** Status banner shown after a loss. *)
-Definition msg_lost : String.string := "LOST"%string.
+Definition msg_lost : list nat := string_to_glyphs "LOST"%string.
 (** Help text explaining the reveal controls. *)
-Definition msg_reveal_hint : String.string := "Reveal: Space or left click"%string.
+Definition msg_reveal_hint : list nat := string_to_glyphs "Reveal: Space or left click"%string.
 (** Help text explaining the flag controls. *)
-Definition msg_flag_hint : String.string := "Flag: F or right click"%string.
+Definition msg_flag_hint : list nat := string_to_glyphs "Flag: F or right click"%string.
 (** Help text explaining restart and exit controls. *)
-Definition msg_restart_exit_hint : String.string := "Restart: R   Exit: Esc"%string.
+Definition msg_restart_exit_hint : list nat := string_to_glyphs "Restart: R   Exit: Esc"%string.
 
 (** Draw a text label followed by a numeric value. *)
-Definition draw_label_number (ren : sdl_renderer) (label : String.string) (n x y : nat)
+Definition draw_label_number (ren : sdl_renderer) (label : list nat) (n x y : nat)
   : itree sdlE unit :=
   sdl_set_draw_color ren 20 35 50 ;;
-  draw_text ren x y 2 label ;;
+  draw_glyphs ren x y 2 label ;;
   draw_number ren n (x + 78) y 2.
 
 (** Draw one line of status text. *)
-Definition draw_status_text (ren : sdl_renderer) (msg : String.string) (x y : nat) : itree sdlE unit :=
+Definition draw_status_text (ren : sdl_renderer) (msg : list nat) (x y : nat) : itree sdlE unit :=
   sdl_set_draw_color ren 20 35 50 ;;
-  draw_text ren x y 2 msg.
+  draw_glyphs ren x y 2 msg.
 
 (** Draw the counters, outcome banner, and controls help. *)
 Definition draw_status_bar (ren : sdl_renderer) (gs : game_state) : itree sdlE unit :=
@@ -752,9 +750,9 @@ Definition draw_status_bar (ren : sdl_renderer) (gs : game_state) : itree sdlE u
   sdl_fill_rect ren 0 top win_width status_height ;;
   draw_label_number ren msg_mines (mines_left_display gs) 12 (top + 12) ;;
   sdl_set_draw_color ren 20 35 50 ;;
-  draw_text ren 12 (top + 40) 2 msg_reveal_hint ;;
-  draw_text ren 12 (top + 60) 2 msg_flag_hint ;;
-  draw_text ren 12 (top + 80) 2 msg_restart_exit_hint ;;
+  draw_glyphs ren 12 (top + 40) 2 msg_reveal_hint ;;
+  draw_glyphs ren 12 (top + 60) 2 msg_flag_hint ;;
+  draw_glyphs ren 12 (top + 80) 2 msg_restart_exit_hint ;;
   match game_phase gs with
   | Playing => Ret tt
   | Won => draw_status_text ren msg_won 270 (top + 12)
