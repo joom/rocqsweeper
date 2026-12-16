@@ -83,7 +83,7 @@ web: check-crane $(GEN_DIR)/rocqsweeper.cpp $(GEN_DIR)/rocqsweeper.h src/web_mai
 	rm -f $(WEB_DIR)/rocqsweeper.* $(WEB_DIR)/index.html $(WEB_DIR)/index.js $(WEB_DIR)/index.wasm $(WEB_DIR)/index.data
 	$(EMXX) $(WEB_CXXFLAGS) $(OPT) -Dmain=rocqsweeper_generated_main -c $(GEN_DIR)/rocqsweeper.cpp -o $(WEB_BUILD_DIR)/rocqsweeper.o
 	$(EMXX) $(WEB_CXXFLAGS) $(OPT) -c src/web_main.cpp -o $(WEB_BUILD_DIR)/web_main.o
-	$(EMXX) $(WEB_BUILD_DIR)/rocqsweeper.o $(WEB_BUILD_DIR)/web_main.o $(WEB_LDFLAGS) -o $(WEB_DIR)/index.html
+	$(EMXX) $(WEB_BUILD_DIR)/rocqsweeper.o $(WEB_BUILD_DIR)/web_main.o $(WEB_LDFLAGS) $(OPT) -o $(WEB_DIR)/index.html
 
 clean:
 	dune clean
