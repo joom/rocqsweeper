@@ -9,7 +9,7 @@ From Stdlib Require Import Lists.List.
 Import ListNotations.
 From Stdlib Require Import Bool.
 From Stdlib Require Import Strings.String Strings.Ascii.
-From Crane Require Import Mapping.NatIntStd Mapping.NInt.
+From Crane Require Import Mapping.NatInt Mapping.NInt.
 From Crane Require Import Mapping.Std Monads.ITree.
 From Crane Require Extraction.
 From CraneSDL2 Require Import SDL.
@@ -473,75 +473,79 @@ Definition cell_top (row : nat) : nat := row * cell_size.
 (** Inset used for interior cell drawing. *)
 Definition inset : nat := 4.
 
+(** The glyphs' bitmaps.  A constant of its own, so that the extracted table
+    is built once rather than at every lookup. *)
+Definition font : list (list nat) :=
+  [ [14;17;19;21;25;17;14]
+  ; [4;12;4;4;4;4;14]
+  ; [14;17;1;6;8;16;31]
+  ; [14;17;1;6;1;17;14]
+  ; [2;6;10;18;31;2;2]
+  ; [31;16;30;1;1;17;14]
+  ; [6;8;16;30;17;17;14]
+  ; [31;1;2;4;8;8;8]
+  ; [14;17;17;14;17;17;14]
+  ; [14;17;17;15;1;2;12]
+  ; [0;0;0;0;0;0;0]
+  ; [4;10;17;17;31;17;17]
+  ; [30;17;17;30;17;17;30]
+  ; [14;17;16;16;16;17;14]
+  ; [28;18;17;17;17;18;28]
+  ; [31;16;16;30;16;16;31]
+  ; [31;16;16;30;16;16;16]
+  ; [14;17;16;23;17;17;14]
+  ; [17;17;17;31;17;17;17]
+  ; [14;4;4;4;4;4;14]
+  ; [7;2;2;2;2;18;12]
+  ; [17;18;20;24;20;18;17]
+  ; [16;16;16;16;16;16;31]
+  ; [17;27;21;17;17;17;17]
+  ; [17;25;21;19;17;17;17]
+  ; [14;17;17;17;17;17;14]
+  ; [30;17;17;30;16;16;16]
+  ; [14;17;17;17;21;18;13]
+  ; [30;17;17;30;20;18;17]
+  ; [14;17;16;14;1;17;14]
+  ; [31;4;4;4;4;4;4]
+  ; [17;17;17;17;17;17;14]
+  ; [17;17;17;17;10;10;4]
+  ; [17;17;17;21;21;21;10]
+  ; [17;17;10;4;10;17;17]
+  ; [17;17;10;4;4;4;4]
+  ; [31;1;2;4;8;16;31]
+  ; [0;4;4;0;4;4;0]
+  ; [1;2;4;8;16;0;0]
+  ; [0;0;14;1;15;17;15]
+  ; [16;16;22;25;17;17;30]
+  ; [0;0;14;16;16;17;14]
+  ; [1;1;13;19;17;17;15]
+  ; [0;0;14;17;31;16;14]
+  ; [6;8;30;8;8;8;8]
+  ; [0;0;15;17;15;1;14]
+  ; [16;16;22;25;17;17;17]
+  ; [4;0;12;4;4;4;14]
+  ; [2;0;6;2;2;18;12]
+  ; [16;16;18;20;24;20;18]
+  ; [12;4;4;4;4;4;14]
+  ; [0;0;26;21;21;21;21]
+  ; [0;0;22;25;17;17;17]
+  ; [0;0;14;17;17;17;14]
+  ; [0;0;30;17;30;16;16]
+  ; [0;0;13;19;15;1;1]
+  ; [0;0;22;25;16;16;16]
+  ; [0;0;15;16;14;1;30]
+  ; [8;8;30;8;8;9;6]
+  ; [0;0;17;17;17;19;13]
+  ; [0;0;17;17;17;10;4]
+  ; [0;0;17;17;21;21;10]
+  ; [0;0;17;10;4;10;17]
+  ; [0;0;17;17;15;1;14]
+  ; [0;0;31;2;4;8;31]
+  ].
+
 (** Return one bitmap row of one font glyph. *)
 Definition glyph_row_data (g row : nat) : nat :=
-  nth row (nth g
-    [ [14;17;19;21;25;17;14]
-    ; [4;12;4;4;4;4;14]
-    ; [14;17;1;6;8;16;31]
-    ; [14;17;1;6;1;17;14]
-    ; [2;6;10;18;31;2;2]
-    ; [31;16;30;1;1;17;14]
-    ; [6;8;16;30;17;17;14]
-    ; [31;1;2;4;8;8;8]
-    ; [14;17;17;14;17;17;14]
-    ; [14;17;17;15;1;2;12]
-    ; [0;0;0;0;0;0;0]
-    ; [4;10;17;17;31;17;17]
-    ; [30;17;17;30;17;17;30]
-    ; [14;17;16;16;16;17;14]
-    ; [28;18;17;17;17;18;28]
-    ; [31;16;16;30;16;16;31]
-    ; [31;16;16;30;16;16;16]
-    ; [14;17;16;23;17;17;14]
-    ; [17;17;17;31;17;17;17]
-    ; [14;4;4;4;4;4;14]
-    ; [7;2;2;2;2;18;12]
-    ; [17;18;20;24;20;18;17]
-    ; [16;16;16;16;16;16;31]
-    ; [17;27;21;17;17;17;17]
-    ; [17;25;21;19;17;17;17]
-    ; [14;17;17;17;17;17;14]
-    ; [30;17;17;30;16;16;16]
-    ; [14;17;17;17;21;18;13]
-    ; [30;17;17;30;20;18;17]
-    ; [14;17;16;14;1;17;14]
-    ; [31;4;4;4;4;4;4]
-    ; [17;17;17;17;17;17;14]
-    ; [17;17;17;17;10;10;4]
-    ; [17;17;17;21;21;21;10]
-    ; [17;17;10;4;10;17;17]
-    ; [17;17;10;4;4;4;4]
-    ; [31;1;2;4;8;16;31]
-    ; [0;4;4;0;4;4;0]
-    ; [1;2;4;8;16;0;0]
-    ; [0;0;14;1;15;17;15]
-    ; [16;16;22;25;17;17;30]
-    ; [0;0;14;16;16;17;14]
-    ; [1;1;13;19;17;17;15]
-    ; [0;0;14;17;31;16;14]
-    ; [6;8;30;8;8;8;8]
-    ; [0;0;15;17;15;1;14]
-    ; [16;16;22;25;17;17;17]
-    ; [4;0;12;4;4;4;14]
-    ; [2;0;6;2;2;18;12]
-    ; [16;16;18;20;24;20;18]
-    ; [12;4;4;4;4;4;14]
-    ; [0;0;26;21;21;21;21]
-    ; [0;0;22;25;17;17;17]
-    ; [0;0;14;17;17;17;14]
-    ; [0;0;30;17;30;16;16]
-    ; [0;0;13;19;15;1;1]
-    ; [0;0;22;25;16;16;16]
-    ; [0;0;15;16;14;1;30]
-    ; [8;8;30;8;8;9;6]
-    ; [0;0;17;17;17;19;13]
-    ; [0;0;17;17;17;10;4]
-    ; [0;0;17;17;21;21;10]
-    ; [0;0;17;10;4;10;17]
-    ; [0;0;17;17;15;1;14]
-    ; [0;0;31;2;4;8;31]
-    ] []) 0.
+  nth row (nth g font []) 0.
 
 (** Draw one row of one bitmap glyph. *)
 Fixpoint draw_glyph_row (ren : sdl_renderer) (sx sy row_bits dx count scale : nat)
@@ -870,8 +874,21 @@ Definition main : itree sdlE c_int :=
   let '(win, ren) := win_ren in
   run_game win ren ls.
 
-Crane Extract Inlined Constant c_int => "int".
-Crane Extract Inlined Constant c_zero => "0".
+From Crane Require Import Mapping.Descriptor Mapping.Cpp.
+Import Crane.Cpp.
+
+(** The program's result is C++'s [int]. *)
+#[export] Instance c_int_mapping : TypeMapping c_int :=
+  value_type [] (Crane.Cpp.Name "int") BitCopy.
+(** Normal exit is the literal [0]. *)
+#[export] Instance c_zero_mapping : OperationMapping (Ref c_zero) :=
+  pure [] [] (lit 0).
+
+(** Additional [Nat] mappings not in Crane's [Mapping.NatInt]. *)
+(** Only for bit indices below 64, the width of the extracted [nat]. *)
+#[export] Instance nat_testbit_mapping : OperationMapping (Ref Nat.testbit) :=
+  pure [] ["a"; "n"]
+    (Binop NotEqual (Binop BitAnd (Binop Shr (Arg "a") (Arg "n")) (lit 1)) (lit 0)).
 
 (** Turn the recursive game logic into iterative C++ with explicit stacks,
     so board traversals cannot overflow the C++ stack. *)
