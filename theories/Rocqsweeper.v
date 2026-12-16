@@ -544,10 +544,6 @@ Definition font : list (list nat) :=
   ; [0;0;31;2;4;8;31]
   ].
 
-(** Return one bitmap row of one font glyph. *)
-Definition glyph_row_data (g row : nat) : nat :=
-  nth row (nth g font []) 0.
-
 (** Draw one row of one bitmap glyph. *)
 Fixpoint draw_glyph_row (ren : sdl_renderer) (sx sy row_bits dx count scale : nat)
   : itree sdlE unit :=
@@ -560,19 +556,20 @@ Fixpoint draw_glyph_row (ren : sdl_renderer) (sx sy row_bits dx count scale : na
     draw_glyph_row ren sx sy row_bits (S dx) count' scale
   end.
 
-(** Draw all bitmap rows of one glyph. *)
-Fixpoint draw_glyph_rows (ren : sdl_renderer) (sx sy g row count scale : nat)
+(** Draw the rows of a glyph, top to bottom. The caller looks the glyph up once,
+    rather than once for each row. *)
+Fixpoint draw_glyph_rows (ren : sdl_renderer) (sx sy : nat) (rows : list nat) (scale : nat)
   : itree sdlE unit :=
-  match count with
-  | 0 => Ret tt
-  | S count' =>
-    draw_glyph_row ren sx (sy + row * scale) (glyph_row_data g row) 0 5 scale ;;
-    draw_glyph_rows ren sx sy g (S row) count' scale
+  match rows with
+  | [] => Ret tt
+  | bits :: rest =>
+    draw_glyph_row ren sx sy bits 0 5 scale ;;
+    draw_glyph_rows ren sx (sy + scale) rest scale
   end.
 
 (** Draw a single glyph at a given location. *)
 Definition draw_one_glyph (ren : sdl_renderer) (sx sy g scale : nat) : itree sdlE unit :=
-  draw_glyph_rows ren sx sy g 0 7 scale.
+  draw_glyph_rows ren sx sy (nth g font []) scale.
 
 (** A character's code. Crane holds a character as a 64-bit integer that is
     never negative, so in C++ this is only a change of type. *)
